@@ -136,6 +136,10 @@ addEventListener('keydown',ev=>{if(ev.key==='ArrowRight'||ev.key===' '){show(i+1
 const q=new URLSearchParams(location.search).get('page');if(q)show(+q-1);
 function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080),st=document.getElementById('stage');st.style.transform=`scale(${s})`;st.style.left=((innerWidth-1920*s)/2)+'px';st.style.top=((innerHeight-1080*s)/2)+'px'}
 addEventListener('resize',fit);fit();
+/* Reload every 30 min for fresh numbers, but only once the site answers. If the TV's network
+   drops, the board stays on screen and checks again every minute instead of landing on an error page. */
+function refresh(){fetch(location.href,{cache:'no-store'}).then(r=>{if(r.ok)location.reload();else setTimeout(refresh,60000)}).catch(()=>setTimeout(refresh,60000))}
+setTimeout(refresh,1800000);
 </script></body></html>
 '''
 
