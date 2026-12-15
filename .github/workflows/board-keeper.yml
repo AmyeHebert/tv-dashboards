@@ -1,0 +1,61 @@
+name: Board keeper (hourly refresh)
+
+# GitHub's own cron often skips runs, so this job stays running and rebuilds the TV boards
+# from Pipedrive every hour, 5 AM to 6 PM Central, Monday to Friday. Each run lasts about
+# 5h45m, then starts the next one itself, so the chain never depends on the cron.
+# The cron below is only a backup: any firing restarts the chain if it ever stops.
+# (If one is already running, the backup waits in line and changes nothing.)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */2 * * *'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: board-keeper
+  cancel-in-progress: false
+
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebuild every hour during business hours
+        env:
+          PIPEDRIVE_API_TOKEN: ${{ secrets.PIPEDRIVE_API_TOKEN }}
+        run: |
+          git config user.name "tv-boards-bot"
+          git config user.email "tv-boards-bot@users.noreply.github.com"
+          end=$((SECONDS + 340*60))
+          while [ $SECONDS -lt $end ]; do
+            dow=$(TZ=America/Chicago date +%u); hr=$(TZ=America/Chicago date +%H)
+            if [ "$dow" -le 5 ] && [ "$((10#$hr))" -ge 5 ] && [ "$((10#$hr))" -lt 18 ]; then
+              git pull -q --rebase origin main || git rebase --abort || true
+              if python scripts/build_boards.py; then
+                git add TF PEI PUP HVAC
+                if ! git diff --cached --quiet; then
+                  git commit -q -m "Refresh TV boards from Pipedrive ($(TZ=America/Chicago date '+%a %m/%d %I:%M %p'))"
+                  for i in 1 2 3; do git push -q origin HEAD:main && break; git pull -q --rebase origin main; done
+                fi
+              else
+                echo "Build failed this hour; boards keep their last good version."
+              fi
+            fi
+            left=$((end - SECONDS)); [ $left -le 0 ] && break
+            sleep $(( left < 3600 ? left : 3600 ))
+          done
+      - name: Start the next run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run board-keeper.yml --repo "${{ github.repository }}" --ref main
