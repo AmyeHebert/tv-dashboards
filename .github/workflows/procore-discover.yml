@@ -1,0 +1,31 @@
+# One-time check of what the Procore data share holds (names only, no data).
+name: Procore share discovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [work-ahead]
+    paths: [scripts/procore_discover.py, .github/workflows/procore-discover.yml]
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install delta-sharing
+      - name: Write share profile
+        env:
+          TOKEN: ${{ secrets.PROCORE_SHARE_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "PROCORE_SHARE_TOKEN secret is missing"; exit 1; fi
+          python - <<'PY'
+          import json, os
+          json.dump({"shareCredentialsVersion": 1,
+                     "endpoint": "https://095d5b11-bd16-4a87-90c7-741aadc1876d.opensharing.us-east-1.cloud.databricks.com/api/2.0/opensharing/metastores/6efca89d-3662-4ffc-a8bd-4692f841b2ca",
+                     "bearerToken": os.environ["TOKEN"]},
+                    open(os.path.join(os.environ["RUNNER_TEMP"], "procore.share"), "w"))
+          PY
+      - run: python scripts/procore_discover.py "$RUNNER_TEMP/procore.share"
