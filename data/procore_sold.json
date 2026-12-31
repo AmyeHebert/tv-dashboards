@@ -1,10 +1,50 @@
 {
-  "as_of": "December 31, 2026",
+  "as_of": "December 31, 2026, 4:25 PM",
   "source": "Procore prime contracts (revised contract value incl. approved change orders), spread daily from Start Date to Projected Finish. Undated = unbilled contracts with missing or passed dates. BU-by-month totals only.",
   "boards": {
-    "TF":   {"months": [201323, 603309, 0, 0, 0, 0],             "undated": 87902},
-    "HVAC": {"months": [81223, 4320, 0, 0, 0, 0],                "undated": 0},
-    "PUP":  {"months": [2797467, 1657828, 1046912, 32990, 0, 0], "undated": 5025003},
-    "PEI":  {"months": [93201, 15032, 0, 0, 0, 0],               "undated": 1027931}
+    "TF": {
+      "months": [
+        226644,
+        606907,
+        3984,
+        3855,
+        3984,
+        3855
+      ],
+      "undated": 66565
+    },
+    "HVAC": {
+      "months": [
+        81223,
+        4320,
+        0,
+        0,
+        0,
+        0
+      ],
+      "undated": 0
+    },
+    "PUP": {
+      "months": [
+        1654230,
+        1494143,
+        1654230,
+        3293207,
+        3368892,
+        2436980
+      ],
+      "undated": 782156
+    },
+    "PEI": {
+      "months": [
+        93201,
+        15032,
+        0,
+        0,
+        0,
+        0
+      ],
+      "undated": 1279790
+    }
   }
 }
