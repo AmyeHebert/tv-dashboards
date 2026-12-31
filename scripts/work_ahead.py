@@ -27,9 +27,12 @@ EST_END = '1ede829ce39ab39ca315370ca29c38eecd95bbee'
 # Win rate applied to open deals, by Pipedrive stage id.
 # 97 Estimating and 98 Proposal Sent reproduce Tyler's 12/31 boards (fit: 7.1% and 15.1%).
 # Everything else counts as 0 until Tyler confirms otherwise.
-# Sold (green) = full Procore prime contract value incl. approved change orders,
-# spread daily from Start Date to Projected Finish. Decided 12/31/2026: full contract, not unbilled.
-SOLD_BASIS = 'full_contract'
+# Sold (green), decided 12/31/2026 with Tyler:
+#   projects starting in 2027 -> full Procore prime contract value incl. approved change orders,
+#                                spread daily from Start Date to Projected Finish;
+#   projects already underway -> unbilled balance only, spread daily from Jan 1 to Projected Finish.
+# Only active Procore projects count (a project must be active to sync with Sage and bill).
+SOLD_BASIS = 'full_contract_new_unbilled_in_progress'
 
 STAGE_WIN_RATE = {94: 0.0, 95: 0.0, 96: 0.0, 97: 0.071, 103: 0.0, 104: 0.0, 98: 0.151, 99: 0.0}
 
