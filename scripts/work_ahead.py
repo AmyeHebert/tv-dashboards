@@ -89,9 +89,10 @@ e = html.escape
 def money(v): return f'${round(v):,.0f}'
 
 
-def render(b, sold, sold_undated, blue, months, as_of, title_month):
+def render(b, sold, sold_undated, blue, months, as_of, title_month, style='tyler'):
     need = b['half_year_goal']
     goal = need / len(months)
+    FIND_WORD = 'NEED TO SELL' if style == 'sketch' else 'TO FIND'
     sold_total = sum(sold)
     still = max(need - sold_total, 0)
     blue_total = sum(blue)
@@ -131,15 +132,21 @@ def render(b, sold, sold_undated, blue, months, as_of, title_month):
             hf = find * scale
             fy = ytop - hf
             if hf >= 110:
-                inner = f'<em>TO FIND</em><strong>{money(find)}</strong>'
+                inner = f'<em>{FIND_WORD}</em><strong>{money(find)}</strong>'
             elif hf >= 34:
-                inner = f'<em class="one">TO FIND {money(find)}</em>'
+                inner = f'<em class="one">{FIND_WORD} {money(find)}</em>'
             else:
                 inner = ''
             parts.append(f'<div class="find" style="left:{x}px;top:{fy + 4}px;width:{w}px;height:{max(hf - 10, 4)}px">{inner}</div>')
         parts.append(f'<div class="mon" style="left:{x}px;width:{w}px">{MONTH_NAMES[m - 1]}</div>')
         cols.append(''.join(parts))
 
+    sketch_css = '' if style != 'sketch' else (
+        '.blk.b{background:repeating-linear-gradient(135deg,#2366d1 0 14px,#163f82 14px 28px)}'
+        '.find{border:3px solid #ff5a5a;background:#3a1414;color:#ff7a7a}'
+        '.box{border-color:#ff5a5a;background:#2a1212}.box .v,.box .r .go{color:#ff7a7a}'
+        '.leg .hb{background:repeating-linear-gradient(135deg,#2366d1 0 5px,#163f82 5px 10px)}'
+        '.leg .rd{background:#3a1414;border:3px solid #ff5a5a}')
     note = f'{money(sold_undated)} more is sold, dates need fixing' if sold_undated > 0 else ''
     head = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work_ahead_fonts.css')).read() \
         if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work_ahead_fonts.css')) else ''
@@ -174,17 +181,17 @@ align-items:center;justify-content:center;color:#f5b52e;text-align:center}}
 .note{{position:absolute;left:40px;top:1028px;font-size:26px;color:#a8a8a8}}
 .leg{{position:absolute;right:40px;top:1028px;font-size:26px;color:#e8e8e8;display:flex;gap:30px;align-items:center}}
 .leg i{{display:inline-block;width:24px;height:24px;border-radius:4px;margin-right:12px;vertical-align:-4px}}
-</style></head><body><div id="stage">
+{sketch_css}</style></head><body><div id="stage">
 <div class="code">{b['code']}</div>
 <div class="title">{e(b['name'])}: work ahead</div>
 <div class="asof"><b>{title_month}</b><span>As of {as_of}</span></div>
 <div class="box"><div class="k">STILL TO SELL, {first} TO {last}</div><div class="v">{money(still)}</div>
-<div class="r"><b>{pct}% sold</b> of the {money(need)} we need<br><span class="bl">{money(blue_total)}</span> likely from open bids<br><span class="go">{money(find_total)}</span> we have to go find</div></div>
+<div class="r"><b>{pct}% sold</b> of the {money(need)} we need<br><span class="bl">{money(blue_total)}</span> likely from open bids<br><span class="go">{money(find_total)}</span> {'we still need to sell' if style == 'sketch' else 'we have to go find'}</div></div>
 <div class="goal">GOAL {money(goal)} A MONTH</div><div class="gline"></div>
 {''.join(cols)}
 <div class="base"></div>
 <div class="note">{e(note)}</div>
-<div class="leg"><span><i style="background:#21a03c"></i>Sold</span><span><i style="background:#2366d1"></i>Open bids, at our win rate</span><span><i style="border:3px dashed #f5b52e"></i>To find</span></div>
+<div class="leg"><span><i style="background:#21a03c"></i>Sold</span><span><i class="hb"{'' if style == 'sketch' else ' style="background:#2366d1"'}></i>Open bids, at our win rate</span><span><i class="rd"{'' if style == 'sketch' else ' style="border:3px dashed #f5b52e"'}></i>{'Need to sell' if style == 'sketch' else 'To find'}</span></div>
 </div>
 <script>function fit(){{const s=Math.min(innerWidth/1920,innerHeight/1080),st=document.getElementById('stage');
 st.style.transform=`scale(${{s}})`;st.style.left=((innerWidth-1920*s)/2)+'px';st.style.top=((innerHeight-1080*s)/2)+'px'}}
@@ -199,6 +206,7 @@ def main():
     ap.add_argument('--out', default='preview')
     ap.add_argument('--year', type=int, default=2027)
     ap.add_argument('--as-of', default='December 31, 2026')
+    ap.add_argument('--style', default='tyler', choices=['tyler', 'sketch'])
     args = ap.parse_args()
     deals = json.load(open(os.path.join(args.deals, 'open.json')))['data']
     months = months_window(args.year)
@@ -213,8 +221,8 @@ def main():
             print(f"{b['folder']}: skipped, no sold figures")
             continue
         blue, undated = open_bids_by_month(deals, b['dept'], months)
-        page = render(b, sold, und, blue, months, args.as_of, f'{LONG_MONTHS[months[0][1]-1]} {args.year}')
-        open(os.path.join(args.out, f"{b['folder']}_work_ahead.html"), 'w', encoding='utf-8').write(page)
+        page = render(b, sold, und, blue, months, args.as_of, f'{LONG_MONTHS[months[0][1]-1]} {args.year}', args.style)
+        open(os.path.join(args.out, f"{b['folder']}_work_ahead{'_sketch' if args.style == 'sketch' else ''}.html"), 'w', encoding='utf-8').write(page)
         print(json.dumps(dict(board=b['folder'], sold=[round(v) for v in sold], blue=[round(v) for v in blue],
                               open_deals_without_start_date=[x['id'] for x in undated])))
 
