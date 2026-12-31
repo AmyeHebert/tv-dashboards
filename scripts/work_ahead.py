@@ -159,6 +159,7 @@ def render(b, sold, sold_undated, blue, months, as_of, title_month, style='tyler
     head = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work_ahead_fonts.css')).read() \
         if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work_ahead_fonts.css')) else ''
     return f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <title>{e(b['name'])}: work ahead</title>
 <style>{head}
 *{{box-sizing:border-box;margin:0;padding:0}}
@@ -207,7 +208,7 @@ align-items:center;justify-content:center;color:#f5b52e;text-align:center}}
 st.style.transform=`scale(${{s}})`;st.style.left=((innerWidth-1920*s)/2)+'px';st.style.top=((innerHeight-1080*s)/2)+'px'}}
 addEventListener('resize',fit);fit();
 // Reload every 30 minutes, but only if the site is reachable, so an internet drop never strands the TV on an error page.
-function refresh(){{fetch(location.href,{{cache:'no-store'}}).then(r=>{{if(r.ok)location.reload();else setTimeout(refresh,60000)}}).catch(()=>setTimeout(refresh,60000))}}
+function refresh(){{fetch(location.href,{{cache:'no-store'}}).then(r=>{{if(r.ok)location.replace(location.pathname+'?t='+Date.now());else setTimeout(refresh,60000)}}).catch(()=>setTimeout(refresh,60000))}}
 setTimeout(refresh,1800000);</script></body></html>
 '''
 
