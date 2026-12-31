@@ -41,8 +41,8 @@ jobs:
             dow=$(TZ=America/Chicago date +%u); hr=$(TZ=America/Chicago date +%H)
             if [ "$dow" -le 5 ] && [ "$((10#$hr))" -ge 5 ] && [ "$((10#$hr))" -lt 18 ]; then
               git pull -q --rebase origin main || git rebase --abort || true
-              if python scripts/build_boards.py; then
-                git add TF PEI PUP HVAC
+              if python scripts/work_ahead.py --live --publish --sold data/procore_sold.json; then
+                git add -A TF PEI PUP HVAC
                 if ! git diff --cached --quiet; then
                   git commit -q -m "Refresh TV boards from Pipedrive ($(TZ=America/Chicago date '+%a %m/%d %I:%M %p'))"
                   for i in 1 2 3; do git push -q origin HEAD:main && break; git pull -q --rebase origin main; done
